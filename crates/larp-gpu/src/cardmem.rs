@@ -153,10 +153,9 @@ pub(crate) struct Figures {
 }
 
 impl Figures {
-    /// What the layer aims to stay under: the budget less a sixteenth of
-    /// it, at least [`MARGIN_LEAST`].
+    /// What the layer aims to stay under ([`target_of`]).
     pub(crate) fn target(&self) -> u64 {
-        self.budget.saturating_sub((self.budget / 16).max(MARGIN_LEAST))
+        target_of(self.budget)
     }
 
     /// The free space the streamed textures' heaps are held at while the
@@ -207,6 +206,42 @@ pub(crate) fn compaction_threshold_for(f: Figures, tight: bool) -> u64 {
 
 /// The least margin between the budget and the target.
 const MARGIN_LEAST: u64 = 256 << 20;
+/// The same with `LARP_VRAM_SLIM_MARGIN=1`.
+const SLIM_MARGIN_LEAST: u64 = 160 << 20;
+
+/// The target for `budget`: the budget less its margin ([`margin_for`]).
+/// The background trimmer ([`trim`]) drains to the same one.
+pub(crate) fn target_of(budget: u64) -> u64 {
+    budget.saturating_sub(margin_for(budget, slim_margin()))
+}
+
+/// The margin kept free under `budget`: a sixteenth of it, at least
+/// [`MARGIN_LEAST`]; the slim one is a thirty-second, at least
+/// [`SLIM_MARGIN_LEAST`].
+fn margin_for(budget: u64, slim: bool) -> u64 {
+    if slim { (budget / 32).max(SLIM_MARGIN_LEAST) } else { (budget / 16).max(MARGIN_LEAST) }
+}
+
+fn parse_slim_margin(value: Option<&std::ffi::OsStr>) -> bool {
+    matches!(
+        larp_core::switch::word_in("LARP_VRAM_SLIM_MARGIN", value, &["0", "off", "false", "no", "1", "on", "true", "yes"]),
+        Some("1" | "on" | "true" | "yes")
+    )
+}
+
+/// `LARP_VRAM_SLIM_MARGIN=1` (off by default): the heaps may grow closer to
+/// the budget, with less left for what no pool names and for the system
+/// lowering the budget.
+fn slim_margin() -> bool {
+    static ON: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| {
+        let on = parse_slim_margin(std::env::var_os("LARP_VRAM_SLIM_MARGIN").as_deref());
+        if on {
+            tracing::info!("card memory: slim margin under the budget (LARP_VRAM_SLIM_MARGIN)");
+        }
+        on
+    });
+    *ON
+}
 /// The bounds of [`Figures::reserve`].
 const RESERVE_LEAST: u64 = 256 << 20;
 const RESERVE_MOST: u64 = 1 << 30;
@@ -2767,6 +2802,35 @@ mod pressure_tests {
         l.slabs = 0;
         assert_eq!(slabs_since(&l), crate::ownedslab::reserved());
         l.slabs = kept;
+    }
+
+    #[test]
+    fn the_slim_margin_switch_lets_the_heaps_grow_closer_to_the_budget() {
+        // An 8 GB card as the system budgets it: 7.1 GiB.
+        const BUDGET: u64 = 7270 << 20;
+        const NAME: &str = concat!(module_path!(), "::the_slim_margin_switch_lets_the_heaps_grow_closer_to_the_budget");
+        super::isolated_gpu_test_env(NAME, None, &[("LARP_VRAM_SLIM_MARGIN", Some("1"))], || {
+            let f = card(BUDGET, 0);
+            assert_eq!(BUDGET - f.target(), BUDGET / 32);
+            // The background trimmer drains to the same target.
+            let load = super::trim::rules::Load { used: 0, kept: 0, budget: BUDGET };
+            assert_eq!(load.target(), f.target());
+        });
+    }
+
+    #[test]
+    fn the_margin_is_a_sixteenth_unless_the_slim_one_is_asked_for() {
+        use super::{MARGIN_LEAST, SLIM_MARGIN_LEAST, margin_for, parse_slim_margin};
+        for budget in [6 * GIB, 7270 << 20, 12 * GIB, 32 * GIB] {
+            assert_eq!(margin_for(budget, false), budget / 16);
+            assert_eq!(margin_for(budget, true), budget / 32);
+        }
+        assert_eq!(margin_for(2 * GIB, false), MARGIN_LEAST);
+        assert_eq!(margin_for(2 * GIB, true), SLIM_MARGIN_LEAST);
+        assert!(!parse_slim_margin(None));
+        for (word, on) in [("1", true), ("on", true), ("0", false), ("off", false), ("", false), ("maybe", false)] {
+            assert_eq!(parse_slim_margin(Some(std::ffi::OsStr::new(word))), on, "{word:?}");
+        }
     }
 
     #[test]
