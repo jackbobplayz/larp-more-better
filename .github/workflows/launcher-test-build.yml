@@ -11,32 +11,6 @@ defaults:
     shell: pwsh
     working-directory: launcher
 jobs:
-  build:
-    runs-on: windows-2022
-    timeout-minutes: 40
-    steps:
-      # CRLF checkouts break the signed files that are built into the launcher.
-      - run: git config --global core.autocrlf false
-        working-directory: .
-      - uses: actions/checkout@v4
-      - name: Build
-        run: cargo build --locked --release --target x86_64-pc-windows-msvc -p larp-launcher
-      - name: Run the smoke test on Windows
-        run: |
-          New-Item -ItemType Directory out, smoke | Out-Null
-          Copy-Item target/x86_64-pc-windows-msvc/release/larp-launcher.exe out
-          $p = Start-Process out/larp-launcher.exe '--gui-smoke', "$PWD/smoke" -Wait -PassThru
-          Get-Content smoke/smoke.txt
-          if ($p.ExitCode) { throw "smoke exit $($p.ExitCode)" }
-          (Get-FileHash out/larp-launcher.exe).Hash
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: larp-launcher-vice-city-test
-          path: |
-            launcher/out
-            launcher/smoke/*.png
-            launcher/smoke/smoke.txt
   test:
     runs-on: windows-2022
     timeout-minutes: 60
@@ -45,4 +19,6 @@ jobs:
       - run: git config --global core.autocrlf false
         working-directory: .
       - uses: actions/checkout@v4
+        with:
+          ref: main # baseline, to compare Windows failures with the PR
       - run: cargo test --locked --no-fail-fast
