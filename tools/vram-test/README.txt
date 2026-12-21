@@ -26,8 +26,8 @@ the test name, and follow the text it shows.
            each load, then press Q.
   frames   10 minutes on a route you can repeat.
 
-If the package has a second build, type  use candidate  and repeat the same
-tests with the same save, route and settings.
+Then type  use candidate  and repeat the same tests with the same save, route
+and settings.
 
 SEND BACK
 The .zip files in vram-test\results. Each holds the memory log (one row a
@@ -39,4 +39,6 @@ WHEN YOU ARE DONE
 Close the game and the launcher, open vram-test\vram-test.cmd and type:
 restore
 
-NEW EXPERIMENTAL SETTINGS IN THIS PACKAGE: none.
+NEW EXPERIMENTAL SETTINGS IN THIS PACKAGE
+LARP_VRAM_SLIM_MARGIN (off by default): lets the game use more of the video
+memory budget. "use candidate" turns it on, "use baseline" keeps it off.

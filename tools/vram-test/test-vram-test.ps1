@@ -14,7 +14,12 @@ $script = Join-Path $tool 'vram-test.ps1'
 $exe = Join-Path $tool 'builds\baseline\larp.exe'
 'new' | Set-Content $exe
 $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
-@{ label = 'baseline'; commit = 'abc'; sha256 = $hash } | ConvertTo-Json | Set-Content (Join-Path $tool 'builds\baseline\build.json')
+@{ label = 'baseline'; commit = 'abc'; sha256 = $hash; overrides = @{} } | ConvertTo-Json | Set-Content (Join-Path $tool 'builds\baseline\build.json')
+$candidate = Join-Path $tool 'builds\candidate'
+New-Item -ItemType Directory -Force $candidate | Out-Null
+Copy-Item $exe $candidate
+@{ label = 'candidate'; commit = 'def'; sha256 = $hash; overrides = @{ LARP_NEW_SWITCH = '1' } } | ConvertTo-Json |
+    Set-Content (Join-Path $candidate 'build.json')
 $toml = Join-Path $work 'lmb.toml'
 $before = "[display]`r`nvsync = true`r`n[overrides]`r`nLARP_CPU_VARIANT = `"znver5`"`r`n[mods]`r`nx = 1`r`n"
 [IO.File]::WriteAllText($toml, $before)
@@ -26,6 +31,10 @@ Assert ($after -match 'LARP_CPU_VARIANT = "x86-64-v3"' -and $after -notmatch 'zn
 Assert ($after -match 'vsync = true') 'other settings stay'
 & $script -Action use -Build baseline
 Assert ([IO.File]::ReadAllText($toml) -eq $after) 'a second switch changes nothing'
+& $script -Action use -Build candidate
+Assert ([IO.File]::ReadAllText($toml) -match 'LARP_NEW_SWITCH = "1"') 'the candidate turns its switch on'
+& $script -Action use -Build baseline
+Assert ([IO.File]::ReadAllText($toml) -eq $after) 'the baseline turns it off again'
 & $script -Action restore
 Assert ([IO.File]::ReadAllText($toml) -eq $before) 'restore puts the settings back'
 Assert ((Get-Content (Join-Path $work 'bin\larp.exe')) -eq 'old') 'restore puts the program back'

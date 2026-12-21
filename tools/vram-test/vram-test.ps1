@@ -59,8 +59,14 @@ function Use-Build([string]$Name) {
     Copy-Item -LiteralPath $source -Destination (Join-Path $bin 'larp.exe') -Force
     # The test build is one x86-64-v3 program, so a Zen 5 PC must not pick larp-znver5.exe,
     # and the launcher only starts a program it does not know with LARP_ALLOW_CUSTOM_EXE.
-    $text = Set-Overrides ([IO.File]::ReadAllText($toml)) @{
-        LARP_QA_REMOTE = '1'; LARP_CPU_VARIANT = 'x86-64-v3'; LARP_ALLOW_CUSTOM_EXE = '1' }
+    $values = @{ LARP_QA_REMOTE = '1'; LARP_CPU_VARIANT = 'x86-64-v3'; LARP_ALLOW_CUSTOM_EXE = '1' }
+    # Switches another build in the package turns on are off in this one.
+    foreach ($file in (Get-ChildItem -Path $builds -Filter 'build.json' -Recurse)) {
+        $other = Get-Content -Raw -LiteralPath $file.FullName | ConvertFrom-Json
+        foreach ($p in @($other.overrides.PSObject.Properties)) { if ($p) { $values[$p.Name] = '0' } }
+    }
+    foreach ($p in @($info.overrides.PSObject.Properties)) { if ($p) { $values[$p.Name] = [string]$p.Value } }
+    $text = Set-Overrides ([IO.File]::ReadAllText($toml)) $values
     [IO.File]::WriteAllText($toml, $text, (New-Object Text.UTF8Encoding $false))
     Write-Host "Now using the $Name build ($($info.commit)). Start the game with larp-launcher.exe."
 }
