@@ -15,6 +15,9 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 40
     steps:
+      # CRLF checkouts break the signed files that are built into the launcher.
+      - run: git config --global core.autocrlf false
+        working-directory: .
       - uses: actions/checkout@v4
       - name: Build
         run: cargo build --locked --release --target x86_64-pc-windows-msvc -p larp-launcher
@@ -29,7 +32,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: launcher
+          name: larp-launcher-vice-city-test
           path: |
             launcher/out
             launcher/smoke/*.png
@@ -38,5 +41,8 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 60
     steps:
+      # CRLF checkouts break the signed files that are built into the launcher.
+      - run: git config --global core.autocrlf false
+        working-directory: .
       - uses: actions/checkout@v4
       - run: cargo test --locked --no-fail-fast
