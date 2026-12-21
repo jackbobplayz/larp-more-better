@@ -1,0 +1,114 @@
+# Builds the baseline and candidate larp.exe on Windows and packs both with
+# the VRAM test tool. To test another change, set the candidate's ref and
+# the switches it needs below.
+name: Windows test build
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - .github/workflows/windows-test-build.yml
+      - tools/vram-test/**
+permissions:
+  contents: read
+env:
+  # larp-hle's build script names libopus by its \\?\ path, under which the
+  # runner's clang-cl does not find "x86/..." includes. Plain paths do.
+  CFLAGS_x86_64_pc_windows_msvc: >-
+    /I${{ github.workspace }}\third-party\opus-1.5.2
+    /I${{ github.workspace }}\third-party\opus-1.5.2\celt
+    /I${{ github.workspace }}\third-party\opus-1.5.2\silk
+jobs:
+  tool:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the VRAM test tool
+        shell: powershell
+        run: ./tools/vram-test/test-vram-test.ps1
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include: &builds
+          # v0.8.1
+          - label: baseline
+            ref: 82a3657af3d76bd4daaa305663344a59ff32d8b5
+            overrides: "{}"
+          # Pull request 1: slim margin under the video memory budget
+          - label: candidate
+            ref: b13ae9514441b9b578389fa4a187688d2be997d1
+            overrides: '{"LARP_VRAM_SLIM_MARGIN": "1"}'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - name: Build larp.exe
+        shell: pwsh
+        env:
+          RUSTFLAGS: -C target-cpu=x86-64-v3
+        run: cargo build --profile dist --locked --target x86_64-pc-windows-msvc -p larp
+      - name: Identify
+        shell: pwsh
+        env:
+          LABEL: ${{ matrix.label }}
+          OVERRIDES: ${{ matrix.overrides }}
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item target/x86_64-pc-windows-msvc/dist/larp.exe out
+          & out/larp.exe --help | Out-Null
+          if ($LASTEXITCODE) { throw 'larp.exe does not start' }
+          [ordered]@{
+            label = $env:LABEL; commit = "$(git rev-parse HEAD)"; repository = $env:GITHUB_REPOSITORY
+            profile = 'dist'; target_cpu = 'x86-64-v3'; pgo = $false; rustc = "$(rustc --version)"
+            sha256 = (Get-FileHash out/larp.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+            overrides = ConvertFrom-Json $env:OVERRIDES
+          } | ConvertTo-Json | Set-Content out/build.json
+          Get-Content out/build.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: larp-${{ matrix.label }}
+          path: out
+          if-no-files-found: error
+  pack:
+    needs: [tool, build]
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: larp-baseline
+          path: package/vram-test/builds/baseline
+      - uses: actions/download-artifact@v4
+        with:
+          name: larp-candidate
+          path: package/vram-test/builds/candidate
+      - name: Add the tool
+        shell: pwsh
+        run: |
+          Copy-Item tools/vram-test/* package/vram-test -Exclude test-vram-test.ps1
+          Copy-Item LICENSE package/vram-test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: larp-vram-test-package
+          path: package
+          if-no-files-found: error
+  test:
+    runs-on: windows-2022
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include: *builds
+    name: test (${{ matrix.label }})
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - name: Workspace tests
+        shell: pwsh
+        run: cargo test --workspace --locked --no-fail-fast
