@@ -22,7 +22,6 @@ use larp_ui::{
     raster::Image,
     text::TextSystem,
     theme::*,
-    views::Painter,
 };
 use std::{
     fs,
@@ -45,11 +44,13 @@ mod rows;
 pub mod smoke;
 #[cfg(test)]
 mod tests;
+mod theme;
 use achievements_view::AchievementFilter;
 pub(crate) use launching::GameProcess;
 use launching::{Fix, Launch, Outcome};
 use mods_view::ModFilter;
 use rows::{Kind, ROWS, Section};
+use theme::{Painter, Theme};
 
 const TABS: [&str; 9] = [
     "Home",
@@ -176,6 +177,7 @@ const PAGEFILE_SETTINGS: u32 = 2057;
 const MFG_INSTALL: u32 = 2058;
 const MFG_REMOVE: u32 = 2059;
 const HEALTH_ROW: u32 = 2060;
+const VICE_THEME: u32 = 2070;
 const MFG_DOWNLOAD: u32 = 2080;
 const ACH_ITEM_BASE: u32 = 2100;
 const CHOICE: u32 = 2700;
@@ -445,6 +447,7 @@ pub struct AppState {
     pub backdrop: Image,
     alternate: Option<Image>,
     pub home_bg: bool,
+    bg_theme: Theme,
     pub bg_revision: u64,
     sources: Option<(Option<image::DynamicImage>, Option<image::DynamicImage>)>,
     custom_art: bool,
@@ -673,6 +676,7 @@ impl AppState {
             backdrop: Image::new(0, 0),
             alternate: None,
             home_bg: false,
+            bg_theme: Theme::default(),
             bg_revision: 0,
             sources: None,
             custom_art: false,
@@ -2358,6 +2362,20 @@ impl AppState {
         self.toast(format!("Exported preset · {name}"), None);
         Ok(())
     }
+    fn toggle_vice_city_theme(&mut self) -> Result<()> {
+        let next = !self.cfg.launcher.vice_city_theme;
+        self.save_now(
+            if next {
+                "Vice City theme on"
+            } else {
+                "Vice City theme off"
+            },
+            |c| {
+                c.launcher.vice_city_theme = next;
+                Ok(())
+            },
+        )
+    }
     pub fn toggle_allow_custom_binary(&mut self) -> Result<()> {
         ensure!(self.launch.is_none(), "Close the game first");
         let next = !self.cfg.launcher.allow_custom_binary;
@@ -3281,6 +3299,7 @@ impl AppState {
                 let file = format!("lmb-preset-{}.toml", core::nonce());
                 self.export_preset_file(root.join(file))?;
             }
+            VICE_THEME => self.toggle_vice_city_theme()?,
             ALLOW_CUSTOM_EXE => self.toggle_allow_custom_binary()?,
             CACHE_PICK if self.writable() => return Ok(Action::PickCache),
             CACHE_PORTABLE if self.writable() => self.use_portable_cache()?,

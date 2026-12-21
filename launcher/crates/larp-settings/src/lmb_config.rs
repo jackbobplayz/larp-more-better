@@ -560,6 +560,9 @@ pub struct LauncherConfig {
     /// when dropping a custom-built `bin/larp.exe` (default `false` for security).
     #[serde(default)]
     pub allow_custom_binary: bool,
+    /// Neon launcher colours and backdrop. Launcher window only; the engine never reads it.
+    #[serde(default)]
+    pub vice_city_theme: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -879,6 +882,9 @@ impl LmbConfig {
                 "allow_custom_binary",
                 copy.launcher.allow_custom_binary,
             );
+            if copy.launcher.vice_city_theme {
+                write_bool(out, "vice_city_theme", true);
+            }
             write_extras(out, copy.extra_keys.get("launcher"));
         }
 
@@ -1903,6 +1909,11 @@ impl LmbConfig {
                 "allow_custom_binary" => {
                     if let Some(b) = as_bool(&val) {
                         self.launcher.allow_custom_binary = b;
+                    }
+                }
+                "vice_city_theme" => {
+                    if let Some(b) = as_bool(&val) {
+                        self.launcher.vice_city_theme = b;
                     }
                 }
                 _ => {

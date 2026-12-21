@@ -4,6 +4,8 @@ The launcher keeps every setting in `lmb.toml` beside `larp-launcher.exe`. On fi
 
 Place `larp-launcher.exe` beside the extracted release's `bin` folder. Double-click to open setup or Home. Setup lists the games it finds, offers Browse folder… and recommends a quality preset for the detected GPU memory. The launcher has five tabs: Home, Graphics (Core, Visuals & Add-ons, Advanced), Display & HDR, Controls & Audio and Tools (Shader cache, Save Manager, Snapshots, Overlay & UI, Diagnostics). Use Tab or the D-pad to move, left and right to adjust, Enter or A to select, Esc or B to go back and Ctrl+F to search. Settings save when changed, and typed values commit on blur, Enter, tab switch and Play. Undo reverses the last edit while the toast is visible. If `lmb.toml` changes outside the launcher, it reloads on focus or asks Reload / Keep mine when there are unsaved edits.
 
+Tools → Vice City theme switches the launcher window to neon colours and a sunset backdrop drawn in code. It is off by default and saved as `vice_city_theme` under `[launcher]` in `lmb.toml`. Your own launcher artwork still replaces the backdrop. The theme does not change the game, the F10 overlay or any launch setting.
+
 Tools → Desktop shortcut creates `LMB Launcher.lnk` on the Windows Desktop.
 
 Tools → Create problem report writes a local ZIP under `reports`. Include latest save is off by default. Turn it on to include a snapshot in the next report only. The launcher takes all complete containers up to 128 KiB (including profile and settings) and the newest larger slot from the active save configuration. Each container includes its manifest and all numbered blobs under `save/<config>/<container>/v<N>/`. To restore into a clean install, close the game and copy the contents of `save/` into `data/<TitleId>/saves/0009000000000001/`, preserving the folders.
@@ -36,7 +38,7 @@ The CLI accepts the following operations.
 
 | Operation | Effect |
 |---|---|
-| `--gui-smoke DIR` | Exercise setup, Home, Graphics, Display & HDR, Tools and the crash page. Write ten PNGs and smoke.txt. Set LARP_SMOKE_SIZE=1024x680 for the smaller viewport. If a v0.6.0 runtime is present, verify it and copy its pinned inputs into an isolated temporary fixture. All edits, Steam files and reports stay in the fixture. To use a prepared artwork folder, set LARP_SMOKE_ART to its absolute path. |
+| `--gui-smoke DIR` | Exercise setup, Home, Graphics, Display & HDR, Tools, the Vice City theme and the crash page. Write fifteen PNGs and smoke.txt. Set LARP_SMOKE_SIZE=1024x680 for the smaller viewport. If a v0.6.0 runtime is present, verify it and copy its pinned inputs into an isolated temporary fixture. All edits, Steam files and reports stay in the fixture. To use a prepared artwork folder, set LARP_SMOKE_ART to its absolute path. |
 | `--inventory` | Examine the installation beside this executable. Unsupported builds remain read-only. |
 | `--play` | Validate the release and title, check conflicts, recover pending settings transactions and spawn the game. The launcher parks in a kernel wait and propagates the game's exit code. Fatal errors append to `logs/play.log.err` and open a Windows dialog. No elevation, downloads or Steam edits. |
 | `--add-steam ROOT ACCOUNT32` | Select a single Steam account. Requires a closed client and larp-launcher.exe in this directory. Linux users select Proton in Steam. |
