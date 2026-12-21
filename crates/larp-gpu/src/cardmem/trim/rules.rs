@@ -137,8 +137,7 @@ impl Load {
 
     /// Card memory target matching `cardmem::Figures::target()`.
     pub(crate) fn target(&self) -> u64 {
-        self.budget
-            .saturating_sub((self.budget / 16).max(super::super::MARGIN_LEAST))
+        super::super::target_of(self.budget)
     }
 }
 
