@@ -11,6 +11,13 @@ on:
       - tools/vram-test/**
 permissions:
   contents: read
+env:
+  # larp-hle's build script names libopus by its \\?\ path, under which the
+  # runner's clang-cl does not find "x86/..." includes. Plain paths do.
+  CFLAGS_x86_64_pc_windows_msvc: >-
+    /I${{ github.workspace }}\third-party\opus-1.5.2
+    /I${{ github.workspace }}\third-party\opus-1.5.2\celt
+    /I${{ github.workspace }}\third-party\opus-1.5.2\silk
 jobs:
   tool:
     runs-on: windows-2022
