@@ -539,7 +539,18 @@ impl AppState {
         let verified = discover::verify(&root);
         let (release, banner) = match verified {
             Ok(r) => (Some(r), None),
-            Err(e) => (None, Some(format!("Read only · {e:#}"))),
+            Err(e) => {
+                let reason = discover::read_only_reason(&root, &e);
+                let known = reason == discover::WRONG_FOLDER;
+                (
+                    None,
+                    Some(if known {
+                        reason
+                    } else {
+                        format!("Read only · {reason}")
+                    }),
+                )
+            }
         };
         let version = release
             .as_ref()
@@ -1028,6 +1039,13 @@ impl AppState {
     }
     fn writable(&self) -> bool {
         self.live() && self.banner.is_none() && !self.game_running && self.launch.is_none()
+    }
+    /// The text to show for a failed action. A bare "Read only" gives way to its reason.
+    pub(crate) fn failure(&self, error: &anyhow::Error) -> String {
+        match &self.banner {
+            Some(reason) if error.to_string() == "Read only" => reason.clone(),
+            _ => format!("{error:#}"),
+        }
     }
     fn title_id(&self) -> String {
         discover::title_id(&self.root, self.game.as_ref().and_then(|g| g.parent()))

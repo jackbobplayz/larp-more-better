@@ -18,6 +18,23 @@ fn app(dir: &Path) -> Result<AppState> {
 }
 
 #[test]
+fn a_launcher_opened_without_its_bin_folder_says_where_to_put_it() -> Result<()> {
+    let d = tempfile::tempdir()?;
+    let mut a = AppState::open(d.path(), d.path().join("art"), true)?;
+    a.goto(Page::Home);
+    frame(&mut a)?;
+    let error = a.activate(STEAM, 1, None).unwrap_err();
+    for text in [a.banners()[0].text.clone(), a.failure(&error)] {
+        assert_eq!(text, discover::WRONG_FOLDER);
+    }
+    // An incomplete install in the right place still names its own problem.
+    fs::create_dir(d.path().join("bin"))?;
+    let a = AppState::open(d.path(), d.path().join("art"), true)?;
+    assert!(a.banners()[0].text.starts_with("Read only · "));
+    Ok(())
+}
+
+#[test]
 fn first_person_fov_row_is_marked_experimental() {
     assert_eq!(
         ROWS[key("first_person_fov")].title,

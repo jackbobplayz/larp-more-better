@@ -1358,10 +1358,22 @@ pub enum Inventory {
     Verified(Box<Release>),
     ReadOnly(String),
 }
+/// Shown when the launcher runs without its `bin` folder, as it does when it
+/// is opened straight from a download.
+pub const WRONG_FOLDER: &str =
+    "Wrong folder · Move larp-launcher.exe next to your LarpMoreBetter bin folder";
+/// Why settings can't be changed here, in words that say what to do.
+pub fn read_only_reason(root: &Path, error: &anyhow::Error) -> String {
+    if root.join("bin").is_dir() {
+        format!("{error:#}")
+    } else {
+        WRONG_FOLDER.into()
+    }
+}
 pub fn discover(root: &Path) -> Inventory {
     match verify(root) {
         Ok(v) => Inventory::Verified(Box::new(v)),
-        Err(e) => Inventory::ReadOnly(format!("{e:#}")),
+        Err(e) => Inventory::ReadOnly(read_only_reason(root, &e)),
     }
 }
 

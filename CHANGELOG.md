@@ -11,6 +11,13 @@ Each entry lists the files changed, the behaviour change, the default and what i
 - **Default:** neither mode is applied or recommended until it is chosen. The five existing presets, the engine and the F10 menu are unchanged. Unlike those presets, the new modes also change the resolution and frame cap, and these stay changed when another preset is chosen.
 - **Untested:** the frame rates are goals and have not been measured. Older notes in `docs/` put the processor limit near 49 FPS on a Ryzen 7 5700X3D, so 100 FPS may be out of reach on some PCs whatever the graphics settings.
 
+### Clear message when the launcher is in the wrong folder
+
+- **Files:** `launcher/apps/larp-launcher/src/discover.rs`, `gui.rs`, `window.rs`, `gui/tests.rs`.
+- **Behaviour:** opened without a `bin` folder beside it, the launcher now says to move it next to the LarpMoreBetter `bin` folder, both on Home and when a click fails. It used to say only "Read only" for each click.
+- **Default:** always on.
+- **Untested:** on a Windows desktop.
+
 ### Vice City launcher theme
 
 - **Files:** `launcher/apps/larp-launcher/src/gui/theme.rs` (new), `gui.rs`, `gui/paint.rs`, `gui/smoke.rs`, `gui/tests.rs`, `launcher/crates/larp-settings/src/lmb_config.rs`, `preset_io.rs` (test only), `launcher/README.md`.

@@ -972,7 +972,7 @@ fn handle(a: &mut AppState, hwnd: HWND, effect: Result<Action>) -> Option<Action
         Ok(action) => action,
         Err(e) => {
             a.log(&format!("Action failed: {e:#}"));
-            a.toast(format!("{e:#}"), None);
+            a.toast(a.failure(&e), None);
             None
         }
     }
