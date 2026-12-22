@@ -7,10 +7,10 @@ Each entry lists the files changed, the behaviour change, the default and what i
 ### LarpBob: native 1440p modes for the RTX 5060 Ti 8 GB and RTX 5070
 
 - **Files:** `launcher/apps/larp-launcher/src/native_modes.rs` (new), `preset_library.rs`, `lib.rs`, `main.rs`, `window.rs`, `gui.rs`, `gui/paint.rs`, `gui/theme.rs`, `gui/smoke.rs`, `launcher/apps/larp-launcher/build.rs`, `launcher/crates/larp-settings-core/src/presets.rs`, `launcher/README.md`.
-- **Behaviour:** Home has two new buttons above the quality presets. Both set 2560x1440, native rendering (DLSS used only for anti-aliasing), no frame generation, no frame cap and Series X mode. Picture quality settings are not changed. The 5060 Ti mode also caps video memory at 95%, the lightest cap. The launcher window calls itself LarpBob. The program is still `larp-launcher.exe`, and desktop and Steam shortcuts keep their names.
+- **Behaviour:** Home has two new buttons above the quality presets. Both set 2560x1440, native rendering (DLSS used only for anti-aliasing), no frame generation, no frame cap, Series X mode and Reflex off. Picture quality settings are not changed. The 5060 Ti mode also caps video memory at 95%, the lightest cap. The launcher window calls itself LarpBob. The program is still `larp-launcher.exe`, and desktop and Steam shortcuts keep their names.
 - **Default:** neither mode is applied or recommended until it is chosen. The five existing presets, the engine and the F10 menu are unchanged. Unlike those presets, the new modes change the resolution and frame cap, and these stay changed when another preset is chosen. They also keep the quality settings of the preset chosen before them.
-- **Measured:** on an RTX 5070 with a Ryzen 7 9800X3D, an earlier version with lowered quality settings ran at about 39 FPS (about 23 ms of graphics card time a frame). The 100 FPS goal needs 10 ms, so these modes do not reach it.
-- **Untested:** these settings as they are now, and the RTX 5060 Ti 8 GB.
+- **Measured:** on an RTX 5070 with a Ryzen 7 9800X3D, standing still at native 1440p with that user's own picture settings: 41.5 FPS with Reflex off (99% of frames under 26.2 ms) and 39.5 with it on (under 28.4 ms), with no frame over 33 ms in either. Lowered quality settings gave 39.2 FPS with Reflex on. The 100 FPS goal needs 10 ms a frame, so these modes do not reach it.
+- **Untested:** hitches while driving, and the RTX 5060 Ti 8 GB.
 
 ### Clear message when the launcher is in the wrong folder
 

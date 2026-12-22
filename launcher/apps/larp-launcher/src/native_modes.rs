@@ -3,7 +3,7 @@
 //!
 //! They never lower picture quality: every picture setting stays as the user has it.
 //! The frame rates in the names are goals. On an RTX 5070 the game ran at about
-//! 39 FPS at native 1440p, even with the quality settings turned down.
+//! 39 to 42 FPS at native 1440p, and lower quality settings gained almost nothing.
 use larp_settings_core::{presets::Preset, toml::LmbDoc};
 
 pub const RTX_5060_TI: &str = "native_1440p_5060ti";
@@ -25,6 +25,8 @@ const NATIVE: &[(&str, &str, &str)] = &[
     ("graphics", "rr_mode", "default"),
     ("graphics", "fg_backend", "off"),
     ("graphics", "fg_multiplier", "off"),
+    // Measured on an RTX 5070: 41.5 FPS and steadier frames with Reflex off, 39.5 with it on.
+    ("graphics", "latency_mode", "off"),
 ];
 
 /// Reset to their defaults (no cap, every refresh): a saved cap or sync
