@@ -167,7 +167,12 @@ fn smoke(source: &Path, out: &Path) -> Result<String> {
         let saved = store::load_lmb(root)?.document();
         ensure!(saved.get("display", "resolution") == Some(&"2560x1440".into()));
         ensure!(saved.get("graphics", "upscaler_mode") == Some(&"native".into()));
-        ensure!(saved.get("graphics", "fg_multiplier") == Some(&"off".into()));
+        let frames = if *name == native_modes::RTX_5070_100 {
+            "3x"
+        } else {
+            "off"
+        };
+        ensure!(saved.get("graphics", "fg_multiplier") == Some(&frames.into()));
         a.until = 0.;
     }
     draw(&mut a, "14_native_mode")?;

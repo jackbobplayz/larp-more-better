@@ -2843,7 +2843,7 @@ impl AppState {
                 }
             }
             BEER_RR => self.toggle_beer_rr()?,
-            NATIVE_MODE..=2072 => {
+            NATIVE_MODE..=2073 => {
                 self.preset(BUILTIN_PRESETS.len() + (id - NATIVE_MODE) as usize)?
             }
             HOME_MODS_PILL => {

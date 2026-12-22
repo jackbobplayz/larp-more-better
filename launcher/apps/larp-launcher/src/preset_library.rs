@@ -20,7 +20,8 @@ pub fn display_name(name: &str) -> &str {
         "low_spec_8gb" => "Low-Spec 8GB",
         "high_end_pc" => "High-End PC",
         native_modes::RTX_5060_TI => "1440p Native 60 (5060 Ti 8GB)",
-        native_modes::RTX_5070 => "1440p Native 100 (5070)",
+        native_modes::RTX_5070 => "1440p Native (5070)",
+        native_modes::RTX_5070_100 => "1440p 100 FPS, frame gen (5070)",
         name => name,
     }
 }
