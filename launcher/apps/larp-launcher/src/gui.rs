@@ -2,8 +2,8 @@
 use anyhow::{Context, Result, bail, ensure};
 use larp_launcher::{
     self as core, achievements, discover, frontier, large_pages, launch, mfg_unlocker, migrate,
-    mods, nv_heap, pagefile, preflight, preset_library, report, saves, steam_shortcut as steam,
-    store, updater,
+    mods, native_modes, nv_heap, pagefile, preflight, preset_library, report, saves,
+    steam_shortcut as steam, store, updater,
 };
 use larp_settings::{
     legacy,
@@ -22,7 +22,6 @@ use larp_ui::{
     raster::Image,
     text::TextSystem,
     theme::*,
-    views::Painter,
 };
 use std::{
     fs,
@@ -45,11 +44,13 @@ mod rows;
 pub mod smoke;
 #[cfg(test)]
 mod tests;
+mod theme;
 use achievements_view::AchievementFilter;
 pub(crate) use launching::GameProcess;
 use launching::{Fix, Launch, Outcome};
 use mods_view::ModFilter;
 use rows::{Kind, ROWS, Section};
+use theme::{Painter, Theme};
 
 const TABS: [&str; 9] = [
     "Home",
@@ -176,6 +177,8 @@ const PAGEFILE_SETTINGS: u32 = 2057;
 const MFG_INSTALL: u32 = 2058;
 const MFG_REMOVE: u32 = 2059;
 const HEALTH_ROW: u32 = 2060;
+const VICE_THEME: u32 = 2070;
+const NATIVE_MODE: u32 = 2071;
 const MFG_DOWNLOAD: u32 = 2080;
 const ACH_ITEM_BASE: u32 = 2100;
 const CHOICE: u32 = 2700;
@@ -445,6 +448,7 @@ pub struct AppState {
     pub backdrop: Image,
     alternate: Option<Image>,
     pub home_bg: bool,
+    bg_theme: Theme,
     pub bg_revision: u64,
     sources: Option<(Option<image::DynamicImage>, Option<image::DynamicImage>)>,
     custom_art: bool,
@@ -535,7 +539,18 @@ impl AppState {
         let verified = discover::verify(&root);
         let (release, banner) = match verified {
             Ok(r) => (Some(r), None),
-            Err(e) => (None, Some(format!("Read only · {e:#}"))),
+            Err(e) => {
+                let reason = discover::read_only_reason(&root, &e);
+                let known = reason == discover::WRONG_FOLDER;
+                (
+                    None,
+                    Some(if known {
+                        reason
+                    } else {
+                        format!("Read only · {reason}")
+                    }),
+                )
+            }
         };
         let version = release
             .as_ref()
@@ -673,6 +688,7 @@ impl AppState {
             backdrop: Image::new(0, 0),
             alternate: None,
             home_bg: false,
+            bg_theme: Theme::default(),
             bg_revision: 0,
             sources: None,
             custom_art: false,
@@ -1023,6 +1039,13 @@ impl AppState {
     }
     fn writable(&self) -> bool {
         self.live() && self.banner.is_none() && !self.game_running && self.launch.is_none()
+    }
+    /// The text to show for a failed action. A bare "Read only" gives way to its reason.
+    pub(crate) fn failure(&self, error: &anyhow::Error) -> String {
+        match &self.banner {
+            Some(reason) if error.to_string() == "Read only" => reason.clone(),
+            _ => format!("{error:#}"),
+        }
     }
     fn title_id(&self) -> String {
         discover::title_id(&self.root, self.game.as_ref().and_then(|g| g.parent()))
@@ -2358,6 +2381,20 @@ impl AppState {
         self.toast(format!("Exported preset · {name}"), None);
         Ok(())
     }
+    fn toggle_vice_city_theme(&mut self) -> Result<()> {
+        let next = !self.cfg.launcher.vice_city_theme;
+        self.save_now(
+            if next {
+                "Vice City theme on"
+            } else {
+                "Vice City theme off"
+            },
+            |c| {
+                c.launcher.vice_city_theme = next;
+                Ok(())
+            },
+        )
+    }
     pub fn toggle_allow_custom_binary(&mut self) -> Result<()> {
         ensure!(self.launch.is_none(), "Close the game first");
         let next = !self.cfg.launcher.allow_custom_binary;
@@ -2806,6 +2843,9 @@ impl AppState {
                 }
             }
             BEER_RR => self.toggle_beer_rr()?,
+            NATIVE_MODE..=2073 => {
+                self.preset(BUILTIN_PRESETS.len() + (id - NATIVE_MODE) as usize)?
+            }
             HOME_MODS_PILL => {
                 if self.cfg.mods.clean_launch || self.mod_inv.mods_active(false) {
                     let next = !self.cfg.mods.clean_launch;
@@ -3281,6 +3321,7 @@ impl AppState {
                 let file = format!("lmb-preset-{}.toml", core::nonce());
                 self.export_preset_file(root.join(file))?;
             }
+            VICE_THEME => self.toggle_vice_city_theme()?,
             ALLOW_CUSTOM_EXE => self.toggle_allow_custom_binary()?,
             CACHE_PICK if self.writable() => return Ok(Action::PickCache),
             CACHE_PORTABLE if self.writable() => self.use_portable_cache()?,

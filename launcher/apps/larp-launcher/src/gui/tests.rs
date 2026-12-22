@@ -18,6 +18,23 @@ fn app(dir: &Path) -> Result<AppState> {
 }
 
 #[test]
+fn a_launcher_opened_without_its_bin_folder_says_where_to_put_it() -> Result<()> {
+    let d = tempfile::tempdir()?;
+    let mut a = AppState::open(d.path(), d.path().join("art"), true)?;
+    a.goto(Page::Home);
+    frame(&mut a)?;
+    let error = a.activate(STEAM, 1, None).unwrap_err();
+    for text in [a.banners()[0].text.clone(), a.failure(&error)] {
+        assert_eq!(text, discover::WRONG_FOLDER);
+    }
+    // An incomplete install in the right place still names its own problem.
+    fs::create_dir(d.path().join("bin"))?;
+    let a = AppState::open(d.path(), d.path().join("art"), true)?;
+    assert!(a.banners()[0].text.starts_with("Read only · "));
+    Ok(())
+}
+
+#[test]
 fn first_person_fov_row_is_marked_experimental() {
     assert_eq!(
         ROWS[key("first_person_fov")].title,
@@ -2734,5 +2751,98 @@ fn large_pages_ui_renders_active_button_and_post_uac_states() -> Result<()> {
             "GrantedRebootAndRunAsAdmin must replace button with non-looping admin notice on {page:?}"
         );
     }
+    Ok(())
+}
+
+#[test]
+fn vice_city_theme_is_off_by_default_and_the_toggle_repaints_and_persists() -> Result<()> {
+    let d = tempfile::tempdir()?;
+    let mut a = app(d.path())?;
+    assert!(!a.cfg.launcher.vice_city_theme);
+    let dusk_home = a.software();
+    let backdrop = a.backdrop.clone();
+    assert!(
+        !fs::read_to_string(d.path().join("lmb.toml"))?.contains("vice_city_theme"),
+        "an untouched install must not gain the key"
+    );
+
+    a.goto(Page::Tools);
+    frame(&mut a)?;
+    let revision = a.bg_revision;
+    click(&mut a, VICE_THEME)?;
+    assert!(saved(&a)?.launcher.vice_city_theme);
+    a.until = 0.;
+    frame(&mut a)?;
+    assert!(a.bg_revision > revision, "the GPU backdrop must re-upload");
+    a.goto(Page::Home);
+    frame(&mut a)?;
+    assert_ne!(a.backdrop, backdrop);
+    assert_ne!(a.software(), dusk_home);
+
+    a.goto(Page::Tools);
+    frame(&mut a)?;
+    click(&mut a, VICE_THEME)?;
+    assert!(!saved(&a)?.launcher.vice_city_theme);
+    a.goto(Page::Home);
+    a.until = 0.;
+    frame(&mut a)?;
+    assert_eq!(a.software(), dusk_home, "off must restore the default look");
+    Ok(())
+}
+
+#[test]
+fn vice_city_theme_changes_no_launch_setting() -> Result<()> {
+    let base = LmbConfig::default();
+    let mut themed = base.clone();
+    themed.launcher.vice_city_theme = true;
+    let host = frontier::Host::default();
+    let root = tempfile::tempdir()?;
+    assert_eq!(
+        frontier::v07_env(root.path(), &base, &host)?,
+        frontier::v07_env(root.path(), &themed, &host)?
+    );
+    Ok(())
+}
+
+#[test]
+fn vice_city_text_stays_readable_over_the_backdrop() -> Result<()> {
+    use larp_ui::{contrast, primitives::SLOT_ALL, raster::render, text::ATLAS_SIZE};
+    let d = tempfile::tempdir()?;
+    let mut a = app(d.path())?;
+    let mut audit = |page: Page, vice: bool| -> Result<contrast::ContrastReport> {
+        a.cfg.launcher.vice_city_theme = vice;
+        a.goto(page);
+        frame(&mut a)?;
+        let atlas = a.text.as_ref().unwrap().atlas().pixels();
+        let bare = render(
+            &a.packet.without_glyphs(),
+            &a.backdrop,
+            atlas,
+            ATLAS_SIZE,
+            Default::default(),
+        );
+        Ok(contrast::audit(
+            &a.packet,
+            SLOT_ALL,
+            &a.software(),
+            &bare,
+            atlas,
+            ATLAS_SIZE,
+            contrast::WCAG_AA_TEXT,
+        ))
+    };
+    for page in [Page::Home, Page::Setup(2), Page::Graphics, Page::Tools] {
+        let report = audit(page, true)?;
+        assert!(
+            report.pass(),
+            "{page:?}: min {:.2}, first {:?}",
+            report.min_ratio,
+            report.failures.first()
+        );
+    }
+    // The amber status pill on Mods is below AA in the default theme too. Do not add to it.
+    let (dusk, vice) = (audit(Page::Mods, false)?, audit(Page::Mods, true)?);
+    assert!(vice.failures.len() <= dusk.failures.len());
+    assert!(vice.min_ratio > dusk.min_ratio - 0.1);
     Ok(())
 }

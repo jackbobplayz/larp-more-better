@@ -595,11 +595,13 @@ bindings.X = F
         src.overrides
             .insert("LARP_TEXTURE_BIAS".into(), "nvidia".into());
         src.launcher.allow_custom_binary = true;
+        src.launcher.vice_city_theme = true;
 
         let exported = export_preset_toml(&src);
         assert!(!exported.contains("Secret"));
         assert!(!exported.contains("Private"));
         assert!(!exported.contains("allow_custom_binary"));
+        assert!(!exported.contains("vice_city_theme"));
         assert!(!exported.contains("monitor ="));
         assert!(exported.contains("upscaler_mode = \"ultra-quality\""));
         assert!(exported.contains("stream_budget = 3600"));

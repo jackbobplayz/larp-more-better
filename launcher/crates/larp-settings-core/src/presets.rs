@@ -21,6 +21,28 @@ impl Preset {
             inherit: BTreeSet::new(),
         }
     }
+
+    /// A template that sets only what it names and returns `reset` to their
+    /// defaults. Every other setting stays as the user has it.
+    /// Values are stored in the registry's own form, as the built-in ones are.
+    pub fn with_resets(
+        name: impl Into<String>,
+        mut settings: LmbDoc,
+        reset: &[(&'static str, &'static str)],
+    ) -> Self {
+        for (path, key, value) in settings.clone().entries() {
+            if let [section] = path.as_slice()
+                && let Some(value) = validated(section, key, value)
+            {
+                settings.set(section, key, value);
+            }
+        }
+        Self {
+            name: name.into(),
+            settings,
+            inherit: reset.iter().copied().collect(),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]

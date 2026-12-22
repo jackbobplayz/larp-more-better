@@ -16,6 +16,11 @@ pub(super) const PANEL: Rgba = Rgba::hex(0x201c33);
 pub(super) const LINE: Rgba = Rgba::hex(0x4a415f);
 pub(super) const DARK: Rgba = Rgba::hex(0x14090c);
 pub(super) const ALERT: Rgba = Rgba::hex(0x482239);
+pub(super) const RAISED: Rgba = Rgba::hex(0x2a2542);
+pub(super) const HOVER: Rgba = Rgba::hex(0x36314c);
+pub(super) const SELECTED: Rgba = Rgba::hex(0x14353e);
+pub(super) const TOAST: Rgba = Rgba::hex(0x193846);
+pub(super) const NOTICE: Rgba = Rgba::hex(0x173040);
 pub(super) const GRAD: [Rgba; 3] = [
     Rgba::hex(0xffc573),
     Rgba::hex(0xff9184),
@@ -63,7 +68,7 @@ fn health_detail(p: &mut Painter, panel: Rect, row_top: f32, check: &HealthCheck
     let w = panel.w - 24.;
     let h = 46. + p.wrapped_height(&check.detail, w - 32., ty(14.));
     let r = Rect::new(panel.x + 12., row_top - h - 4., w, h);
-    p.rect(r, Rgba::hex(0x2a2542), 12.);
+    p.rect(r, RAISED, 12.);
     p.border(r, CYAN.alpha(0.6), 1., 12., None);
     let title = fit(p, &check.title, w - 32., 15.);
     label(p, &title, r.x + 16., r.y + 26., 15., WHITE);
@@ -78,12 +83,17 @@ fn load_artwork(
     let dirs = core::art::search_dirs(root, game.and_then(|g| g.parent()), Some(state_art));
     core::art::load_custom_image(&dirs, stem)
 }
-fn shade(img: &mut image::RgbaImage, s: f32, x: f32, y: f32, left: f32, floor: f32) {
+fn shade(img: &mut image::RgbaImage, theme: Theme, s: f32, x: f32, y: f32, left: f32, floor: f32) {
+    let base = theme.color(BASE);
+    let (fade_top, fade_h) = theme.fade();
     for (u, v, p) in img.enumerate_pixels_mut() {
         let a = ((u as f32 / s - x - left) / 530.).clamp(0., 1.);
-        let b = ((v as f32 / s - y - 310.) / 237.).clamp(0., 1.);
+        let b = ((v as f32 / s - y - fade_top) / fade_h).clamp(0., 1.);
         let f = (floor + (1. - floor) * a) * (1. - b * b * (3. - 2. * b));
-        for (c, k) in p.0[..3].iter_mut().zip([16., 14., 32.]) {
+        for (c, k) in p.0[..3]
+            .iter_mut()
+            .zip([base.r, base.g, base.b].map(f32::from))
+        {
             *c = (k + (*c as f32 - k) * f) as u8
         }
         p.0[3] = 255;
@@ -105,7 +115,11 @@ impl AppState {
     fn background(&mut self, w: u32, h: u32, s: f32, x: f32, y: f32) {
         let home = self.page == Page::Home;
         let cheap = self.live_resize;
-        if (self.backdrop.width, self.backdrop.height) == (w, h) && (self.resampled || cheap) {
+        let theme = self.theme();
+        if self.bg_theme == theme
+            && (self.backdrop.width, self.backdrop.height) == (w, h)
+            && (self.resampled || cheap)
+        {
             if self.home_bg != home
                 && let Some(other) = &mut self.alternate
             {
@@ -114,6 +128,7 @@ impl AppState {
             }
             return;
         }
+        self.bg_theme = theme;
         self.resampled = !cheap;
         let filter = if cheap {
             FilterType::Nearest
@@ -134,20 +149,25 @@ impl AppState {
         let (logo, hero) = (logo.as_ref(), hero.as_ref());
         self.custom_art = hero.is_some();
         self.logo_art = logo.is_some();
+        let base = theme.color(BASE);
         let mut img = if let Some(hero) = hero {
-            let mut out = image::RgbaImage::from_pixel(w, h, image::Rgba([16, 14, 32, 255]));
+            let mut out =
+                image::RgbaImage::from_pixel(w, h, image::Rgba([base.r, base.g, base.b, 255]));
             let height = (w as f32 * 9. / 16.).round() as u32;
             let resized = hero.resize_exact(w, height.max(1), filter);
             imageops::overlay(&mut out, &resized, 0, 0);
             out
         } else {
-            let dusk = larp_ui::backdrop::dusk(w, h);
-            image::RgbaImage::from_raw(w, h, dusk.rgba).unwrap()
+            let scene = match theme {
+                Theme::Dusk => larp_ui::backdrop::dusk(w, h),
+                Theme::ViceCity => theme::vice_city_backdrop(w, h, s, x, y),
+            };
+            image::RgbaImage::from_raw(w, h, scene.rgba).unwrap()
         };
         let mut plain = img.clone();
-        shade(&mut img, s, x, y, 70., 0.22);
+        shade(&mut img, theme, s, x, y, 70., 0.22);
         if let Some(logo) = logo {
-            shade(&mut plain, s, x, y, 440., 0.09);
+            shade(&mut plain, theme, s, x, y, 440., 0.09);
             let mark = logo.resize_exact((356. * s) as u32, (200. * s) as u32, filter);
             imageops::overlay(
                 &mut img,
@@ -170,6 +190,13 @@ impl AppState {
             rgba: img.into_raw(),
         };
         self.bg_revision += 1;
+    }
+    fn theme(&self) -> Theme {
+        if self.cfg.launcher.vice_city_theme {
+            Theme::ViceCity
+        } else {
+            Theme::Dusk
+        }
     }
     fn reduced(&self) -> bool {
         self.cfg.ui.reduce_motion || self.os_reduce || self.smoke
@@ -228,7 +255,7 @@ impl AppState {
                 if active {
                     CYAN
                 } else if self.highlighted(id) {
-                    Rgba::hex(0x36314c)
+                    HOVER
                 } else {
                     PANEL
                 },
@@ -295,7 +322,7 @@ impl AppState {
             let r = Rect::new(x + i as f32 * stride, y, card_w, 110.);
             let on = selected == Some(i);
             let rec = recommended == i;
-            p.rect(r, if on { Rgba::hex(0x14353e) } else { PANEL }, 16.);
+            p.rect(r, if on { SELECTED } else { PANEL }, 16.);
             p.border(
                 r,
                 if on {
@@ -339,16 +366,16 @@ impl AppState {
         let mut text = self.text.take().unwrap();
         text.set_scale(s);
         packet.reset(spec, self.seq);
-        let mut p = Painter::new(&mut packet, &mut text);
+        let mut p = Painter::new(&mut packet, &mut text, self.theme());
         p.s = s;
         p.begin_slot(SLOT_MIDDLE);
         if self.page != Page::Home {
             p.rect(
                 Rect::new(0., 0., w as f32 / s, h as f32 / s),
                 BASE.with_alpha(if matches!(self.page, Page::Setup(_)) {
-                    155
+                    p.theme.setup_alpha()
                 } else {
-                    251
+                    p.theme.sheet_alpha()
                 }),
                 0.,
             );
@@ -395,7 +422,7 @@ impl AppState {
         if self.until > 0. || self.task.is_some() {
             let off = self.spring(901, 45., 0., SPRING_TOAST);
             let r = Rect::new(x + 350., y + 732. + off, 580., 54.);
-            boxy(&mut p, r, Rgba::hex(0x193846));
+            boxy(&mut p, r, TOAST);
             let mut bar_frac: Option<Option<f32>> = None;
             let msg = if let Some(t) = &self.task {
                 if let Some(up) = &t.update_progress {
@@ -480,10 +507,13 @@ impl AppState {
             BASE.with_alpha(249),
             0.,
         );
+        if p.theme == Theme::ViceCity {
+            p.gradient(Rect::new(0., y + 78., x * 2. + 1280., 2.), GRAD, 0., 0.);
+        }
         let badge = Rect::new(x + 47., y + 25., 46., 30.);
         p.gradient(badge, GRAD, 45., 8.);
-        p.text_center("LMB", badge.x + badge.w * 0.5, y + 47., ty(14.), DARK);
-        label(p, "LAUNCHER", badge.right() + 11., y + 48., 22., WHITE);
+        p.text_center("LB", badge.x + badge.w * 0.5, y + 47., ty(14.), DARK);
+        label(p, "LARPBOB", badge.right() + 11., y + 48., 22., WHITE);
         if (self.game_running && self.page != Page::Home) || self.launch.is_some() {
             self.banner_strip(p, Rect::new(x + 35., y + 66., 1210., 34.), &Banner {
                 text: "Game is running — edit settings in F10 (changes reload automatically when you exit)".into(),
@@ -526,7 +556,7 @@ impl AppState {
         }
     }
     fn banner_strip(&mut self, p: &mut Painter, r: Rect, b: &Banner) {
-        p.rect(r, if b.alert { ALERT } else { Rgba::hex(0x173040) }, 10.);
+        p.rect(r, if b.alert { ALERT } else { NOTICE }, 10.);
         p.border(
             r,
             if b.alert {
@@ -581,7 +611,10 @@ impl AppState {
     }
     fn home(&mut self, p: &mut Painter, x: f32, y: f32) {
         if !self.logo_art {
-            label(p, "Larp More Better", x + 48., y + 210., 46., WHITE);
+            label(p, "LarpBob", x + 48., y + 210., 46., WHITE);
+            if p.theme == Theme::ViceCity {
+                label(p, "Launcher", x + 51., y + 277., 57., CYAN.alpha(0.55));
+            }
             label(p, "Launcher", x + 48., y + 274., 57., PINK);
         }
         self.button(
@@ -663,9 +696,20 @@ impl AppState {
                 beer_rr::PILL.to_string()
             };
             let w = p.measure(&text, ty(15.), false) + 32.;
-            self.button(p, BEER_RR, Rect::new(x + 200., y + 509., w, 32.), &text, on);
+            self.button(p, BEER_RR, Rect::new(x + 200., y + 514., w, 32.), &text, on);
         }
         let enabled = self.writable();
+        if enabled {
+            let mut right = x + 1234.;
+            for (i, (name, text)) in native_modes::MODES.iter().enumerate().rev() {
+                let on = self.active_preset() == *name;
+                let w = p.measure(text, ty(16.), false) + 32.;
+                right -= w;
+                let r = Rect::new(right, y + 514., w, 32.);
+                self.button(p, NATIVE_MODE + i as u32, r, text, on);
+                right -= 10.;
+            }
+        }
         self.cards(p, x + 48., y + 551., enabled);
         let mut left = x + 48.;
         let game = if self.game.is_some() {
@@ -815,7 +859,7 @@ impl AppState {
     }
     fn setup(&mut self, p: &mut Painter, x: f32, y: f32, n: u8) {
         let left = x + 96.;
-        label(p, "LARP MORE BETTER · SETUP", left, y + 113., 17., PINK);
+        label(p, "LARPBOB · SETUP", left, y + 113., 17., PINK);
         for i in 0..3 {
             p.rect(
                 Rect::new(left + i as f32 * 83., y + 145., 73., 5.),
@@ -847,7 +891,7 @@ impl AppState {
                 for (i, dir) in titles.iter().take(3).enumerate() {
                     let r = Rect::new(left, y + 300. + i as f32 * 78., 1088., 66.);
                     let on = current.as_deref() == Some(dir.as_path());
-                    p.rect(r, if on { Rgba::hex(0x14353e) } else { PANEL }, 14.);
+                    p.rect(r, if on { SELECTED } else { PANEL }, 14.);
                     p.border(
                         r,
                         if on { CYAN } else { LINE },
@@ -1495,7 +1539,7 @@ impl AppState {
         p.rect(
             r,
             if self.highlighted(id) {
-                Rgba::hex(0x2a2542)
+                RAISED
             } else {
                 PANEL.with_alpha(235)
             },
@@ -1643,6 +1687,26 @@ impl AppState {
 
     fn tools(&mut self, p: &mut Painter, x: f32, y: f32) {
         label(p, "Tools", x + 48., y + 140., 30., WHITE);
+        let theme_r = Rect::new(x + 180., y + 114., 250., 42.);
+        let vice_on = self.cfg.launcher.vice_city_theme;
+        boxy(p, theme_r, PANEL);
+        label(
+            p,
+            "Vice City theme",
+            theme_r.x + 16.,
+            theme_r.y + 27.,
+            16.,
+            WHITE,
+        );
+        self.toggle(
+            p,
+            VICE_THEME,
+            theme_r.right() - 66.,
+            theme_r.y + 6.,
+            vice_on,
+        );
+        p.hit(VICE_THEME, Part::Toggle, theme_r);
+        self.mark(p, VICE_THEME, theme_r);
         let status_line = self.update_status_line();
         let status_fit = fit(p, &status_line, 440., 15.);
         let status_col = if self.update.is_some() { CYAN } else { SUB };

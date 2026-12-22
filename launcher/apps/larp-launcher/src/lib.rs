@@ -360,6 +360,7 @@ pub mod launch;
 pub mod mfg_unlocker;
 pub mod migrate;
 pub mod mods;
+pub mod native_modes;
 pub mod nv_heap;
 pub mod pagefile;
 pub mod preflight;

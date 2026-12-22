@@ -516,7 +516,7 @@ impl Surface {
             let hwnd = CreateWindowExW(
                 WINDOW_EX_STYLE(0),
                 class,
-                w!("LMB Launcher"),
+                w!("LarpBob Launcher"),
                 WS_OVERLAPPEDWINDOW,
                 area.left + (area.right - area.left - width) / 2,
                 area.top + (area.bottom - area.top - height) / 2,
@@ -972,7 +972,7 @@ fn handle(a: &mut AppState, hwnd: HWND, effect: Result<Action>) -> Option<Action
         Ok(action) => action,
         Err(e) => {
             a.log(&format!("Action failed: {e:#}"));
-            a.toast(format!("{e:#}"), None);
+            a.toast(a.failure(&e), None);
             None
         }
     }

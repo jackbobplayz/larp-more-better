@@ -160,6 +160,24 @@ fn smoke(source: &Path, out: &Path) -> Result<String> {
     draw(&mut a, "")?;
     click(&mut a, PRESET)?;
     ensure!(a.active_preset() == "ps5_pro");
+    for (i, (name, _)) in native_modes::MODES.iter().enumerate() {
+        draw(&mut a, "")?;
+        click(&mut a, NATIVE_MODE + i as u32)?;
+        ensure!(a.active_preset() == *name);
+        let saved = store::load_lmb(root)?.document();
+        ensure!(saved.get("display", "resolution") == Some(&"2560x1440".into()));
+        ensure!(saved.get("graphics", "upscaler_mode") == Some(&"native".into()));
+        let frames = if *name == native_modes::RTX_5070_100 {
+            "3x"
+        } else {
+            "off"
+        };
+        ensure!(saved.get("graphics", "fg_multiplier") == Some(&frames.into()));
+        a.until = 0.;
+    }
+    draw(&mut a, "14_native_mode")?;
+    click(&mut a, PRESET)?;
+    ensure!(a.active_preset() == "ps5_pro");
     draw(&mut a, "")?;
     click(&mut a, NAV + 1)?;
     draw(&mut a, "03_graphics")?;
@@ -226,6 +244,20 @@ fn smoke(source: &Path, out: &Path) -> Result<String> {
     ensure!(a.page == Page::Tools);
     a.until = 0.;
     draw(&mut a, "08_tools")?;
+    click(&mut a, VICE_THEME)?;
+    ensure!(store::load_lmb(root)?.launcher.vice_city_theme);
+    a.until = 0.;
+    draw(&mut a, "11_vice_tools")?;
+    a.goto(Page::Home);
+    draw(&mut a, "12_vice_home")?;
+    a.goto(Page::Graphics);
+    draw(&mut a, "13_vice_graphics")?;
+    a.goto(Page::Tools);
+    draw(&mut a, "")?;
+    click(&mut a, VICE_THEME)?;
+    ensure!(!store::load_lmb(root)?.launcher.vice_city_theme);
+    a.until = 0.;
+    draw(&mut a, "")?;
     click(&mut a, STEAM)?;
     wait(&mut a)?;
     ensure!(a.installed, "VDF verification");
@@ -378,7 +410,7 @@ fn renderer_contracts() -> Result<()> {
     ensure!(core.commit(1).is_ok() && core.displayed_hits().unwrap().0.stamp() == p.stamp());
     let mut broken = FramePacket::with_capacity();
     broken.reset(spec, 2);
-    let mut painter = Painter::new(&mut broken, &mut text);
+    let mut painter = Painter::new(&mut broken, &mut text, Theme::default());
     painter.begin_slot(SLOT_MIDDLE);
     painter.glass(
         Rect::new(2., 2., 40., 40.),
@@ -426,7 +458,7 @@ fn smoke_exercises_all_destinations() -> Result<()> {
         out.join("achievements.png").is_file(),
         "Missing achievements.png"
     );
-    ensure!(fs::read_dir(&out)?.count() == 13);
+    ensure!(fs::read_dir(&out)?.count() == 17);
     Ok(())
 }
 #[test]
