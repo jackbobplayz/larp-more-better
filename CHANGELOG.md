@@ -7,9 +7,10 @@ Each entry lists the files changed, the behaviour change, the default and what i
 ### LarpBob: native 1440p modes for the RTX 5060 Ti 8 GB and RTX 5070
 
 - **Files:** `launcher/apps/larp-launcher/src/native_modes.rs` (new), `preset_library.rs`, `lib.rs`, `main.rs`, `window.rs`, `gui.rs`, `gui/paint.rs`, `gui/theme.rs`, `gui/smoke.rs`, `launcher/apps/larp-launcher/build.rs`, `launcher/crates/larp-settings-core/src/presets.rs`, `launcher/README.md`.
-- **Behaviour:** Home has two new buttons above the quality presets. Both set 2560x1440, native rendering (DLSS used only for anti-aliasing), no frame generation, no Ray Reconstruction, no frame cap, Series X mode and lower shadow, lighting, volumetric and ray-tracing quality. The 5060 Ti mode limits video memory to 85% and texture streaming to 3200 MB. The 5070 mode is lighter, because 100 FPS asks for more than the faster card adds. The launcher window calls itself LarpBob. The program is still `larp-launcher.exe`, and desktop and Steam shortcuts keep their names.
-- **Default:** neither mode is applied or recommended until it is chosen. The five existing presets, the engine and the F10 menu are unchanged. Unlike those presets, the new modes also change the resolution and frame cap, and these stay changed when another preset is chosen.
-- **Untested:** the frame rates are goals and have not been measured. Older notes in `docs/` put the processor limit near 49 FPS on a Ryzen 7 5700X3D, so 100 FPS may be out of reach on some PCs whatever the graphics settings.
+- **Behaviour:** Home has two new buttons above the quality presets. Both set 2560x1440, native rendering (DLSS used only for anti-aliasing), no frame generation, no frame cap and Series X mode. Picture quality settings are not changed. The 5060 Ti mode also caps video memory at 95%, the lightest cap. The launcher window calls itself LarpBob. The program is still `larp-launcher.exe`, and desktop and Steam shortcuts keep their names.
+- **Default:** neither mode is applied or recommended until it is chosen. The five existing presets, the engine and the F10 menu are unchanged. Unlike those presets, the new modes change the resolution and frame cap, and these stay changed when another preset is chosen. They also keep the quality settings of the preset chosen before them.
+- **Measured:** on an RTX 5070 with a Ryzen 7 9800X3D, an earlier version with lowered quality settings ran at about 39 FPS (about 23 ms of graphics card time a frame). The 100 FPS goal needs 10 ms, so these modes do not reach it.
+- **Untested:** these settings as they are now, and the RTX 5060 Ti 8 GB.
 
 ### Clear message when the launcher is in the wrong folder
 

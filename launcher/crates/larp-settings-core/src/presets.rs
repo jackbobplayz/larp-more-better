@@ -22,14 +22,13 @@ impl Preset {
         }
     }
 
-    /// A template that, like the built-in ones, resets every quality setting it
-    /// does not set itself, so nothing is left over from the previous preset.
-    /// `also_reset` names personal settings to return to their defaults as well.
+    /// A template that sets only what it names and returns `reset` to their
+    /// defaults. Every other setting stays as the user has it.
     /// Values are stored in the registry's own form, as the built-in ones are.
-    pub fn owning_quality(
+    pub fn with_resets(
         name: impl Into<String>,
         mut settings: LmbDoc,
-        also_reset: &[(&'static str, &'static str)],
+        reset: &[(&'static str, &'static str)],
     ) -> Self {
         for (path, key, value) in settings.clone().entries() {
             if let [section] = path.as_slice()
@@ -38,13 +37,10 @@ impl Preset {
                 settings.set(section, key, value);
             }
         }
-        let mut inherit = all_quality_keys();
-        inherit.extend(also_reset);
-        inherit.retain(|&(section, key)| settings.get(section, key).is_none());
         Self {
             name: name.into(),
             settings,
-            inherit,
+            inherit: reset.iter().copied().collect(),
         }
     }
 }
