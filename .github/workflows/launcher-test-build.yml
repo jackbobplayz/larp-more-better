@@ -1,4 +1,4 @@
-# Temporary: builds, tests and runs the launcher on Windows for a test build.
+# Temporary: builds, tests and runs the LarpBob launcher on Windows for a test build.
 name: Launcher test build
 on:
   push:
