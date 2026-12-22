@@ -4,6 +4,13 @@ Each entry lists the files changed, the behaviour change, the default and what i
 
 ## Unreleased
 
+### LarpBob: native 1440p modes for the RTX 5060 Ti 8 GB and RTX 5070
+
+- **Files:** `launcher/apps/larp-launcher/src/native_modes.rs` (new), `preset_library.rs`, `lib.rs`, `main.rs`, `window.rs`, `gui.rs`, `gui/paint.rs`, `gui/theme.rs`, `gui/smoke.rs`, `launcher/apps/larp-launcher/build.rs`, `launcher/crates/larp-settings-core/src/presets.rs`, `launcher/README.md`.
+- **Behaviour:** Home has two new buttons above the quality presets. Both set 2560x1440, native rendering (DLSS used only for anti-aliasing), no frame generation, no Ray Reconstruction, no frame cap, Series X mode and lower shadow, lighting, volumetric and ray-tracing quality. The 5060 Ti mode limits video memory to 85% and texture streaming to 3200 MB. The 5070 mode is lighter, because 100 FPS asks for more than the faster card adds. The launcher window calls itself LarpBob. The program is still `larp-launcher.exe`, and desktop and Steam shortcuts keep their names.
+- **Default:** neither mode is applied or recommended until it is chosen. The five existing presets, the engine and the F10 menu are unchanged. Unlike those presets, the new modes also change the resolution and frame cap, and these stay changed when another preset is chosen.
+- **Untested:** the frame rates are goals and have not been measured. Older notes in `docs/` put the processor limit near 49 FPS on a Ryzen 7 5700X3D, so 100 FPS may be out of reach on some PCs whatever the graphics settings.
+
 ### Vice City launcher theme
 
 - **Files:** `launcher/apps/larp-launcher/src/gui/theme.rs` (new), `gui.rs`, `gui/paint.rs`, `gui/smoke.rs`, `gui/tests.rs`, `launcher/crates/larp-settings/src/lmb_config.rs`, `preset_io.rs` (test only), `launcher/README.md`.

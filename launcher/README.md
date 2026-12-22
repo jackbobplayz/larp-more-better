@@ -4,6 +4,8 @@ The launcher keeps every setting in `lmb.toml` beside `larp-launcher.exe`. On fi
 
 Place `larp-launcher.exe` beside the extracted release's `bin` folder. Double-click to open setup or Home. Setup lists the games it finds, offers Browse folder… and recommends a quality preset for the detected GPU memory. The launcher has five tabs: Home, Graphics (Core, Visuals & Add-ons, Advanced), Display & HDR, Controls & Audio and Tools (Shader cache, Save Manager, Snapshots, Overlay & UI, Diagnostics). Use Tab or the D-pad to move, left and right to adjust, Enter or A to select, Esc or B to go back and Ctrl+F to search. Settings save when changed, and typed values commit on blur, Enter, tab switch and Play. Undo reverses the last edit while the toast is visible. If `lmb.toml` changes outside the launcher, it reloads on focus or asks Reload / Keep mine when there are unsaved edits.
 
+Home also has two native 1440p modes: one for the RTX 5060 Ti 8 GB with a 60 FPS goal and one for the RTX 5070 with a 100 FPS goal. They turn off upscaling and frame generation, remove the frame cap and lower the quality settings. The frame rates are goals, not measured results. From a command line, use the preset names `native_1440p_5060ti` and `native_1440p_5070`.
+
 Tools → Vice City theme switches the launcher window to neon colours and a sunset backdrop drawn in code. It is off by default and saved as `vice_city_theme` under `[launcher]` in `lmb.toml`. Your own launcher artwork still replaces the backdrop. The theme does not change the game, the F10 overlay or any launch setting.
 
 Tools → Desktop shortcut creates `LMB Launcher.lnk` on the Windows Desktop.

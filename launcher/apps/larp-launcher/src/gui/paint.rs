@@ -373,7 +373,7 @@ impl AppState {
             p.rect(
                 Rect::new(0., 0., w as f32 / s, h as f32 / s),
                 BASE.with_alpha(if matches!(self.page, Page::Setup(_)) {
-                    155
+                    p.theme.setup_alpha()
                 } else {
                     p.theme.sheet_alpha()
                 }),
@@ -512,8 +512,8 @@ impl AppState {
         }
         let badge = Rect::new(x + 47., y + 25., 46., 30.);
         p.gradient(badge, GRAD, 45., 8.);
-        p.text_center("LMB", badge.x + badge.w * 0.5, y + 47., ty(14.), DARK);
-        label(p, "LAUNCHER", badge.right() + 11., y + 48., 22., WHITE);
+        p.text_center("LB", badge.x + badge.w * 0.5, y + 47., ty(14.), DARK);
+        label(p, "LARPBOB", badge.right() + 11., y + 48., 22., WHITE);
         if (self.game_running && self.page != Page::Home) || self.launch.is_some() {
             self.banner_strip(p, Rect::new(x + 35., y + 66., 1210., 34.), &Banner {
                 text: "Game is running — edit settings in F10 (changes reload automatically when you exit)".into(),
@@ -611,7 +611,7 @@ impl AppState {
     }
     fn home(&mut self, p: &mut Painter, x: f32, y: f32) {
         if !self.logo_art {
-            label(p, "Larp More Better", x + 48., y + 210., 46., WHITE);
+            label(p, "LarpBob", x + 48., y + 210., 46., WHITE);
             if p.theme == Theme::ViceCity {
                 label(p, "Launcher", x + 51., y + 277., 57., CYAN.alpha(0.55));
             }
@@ -696,9 +696,20 @@ impl AppState {
                 beer_rr::PILL.to_string()
             };
             let w = p.measure(&text, ty(15.), false) + 32.;
-            self.button(p, BEER_RR, Rect::new(x + 200., y + 509., w, 32.), &text, on);
+            self.button(p, BEER_RR, Rect::new(x + 200., y + 514., w, 32.), &text, on);
         }
         let enabled = self.writable();
+        if enabled {
+            let mut right = x + 1234.;
+            for (i, (name, text)) in native_modes::MODES.iter().enumerate().rev() {
+                let on = self.active_preset() == *name;
+                let w = p.measure(text, ty(16.), false) + 32.;
+                right -= w;
+                let r = Rect::new(right, y + 514., w, 32.);
+                self.button(p, NATIVE_MODE + i as u32, r, text, on);
+                right -= 10.;
+            }
+        }
         self.cards(p, x + 48., y + 551., enabled);
         let mut left = x + 48.;
         let game = if self.game.is_some() {
@@ -848,7 +859,7 @@ impl AppState {
     }
     fn setup(&mut self, p: &mut Painter, x: f32, y: f32, n: u8) {
         let left = x + 96.;
-        label(p, "LARP MORE BETTER · SETUP", left, y + 113., 17., PINK);
+        label(p, "LARPBOB · SETUP", left, y + 113., 17., PINK);
         for i in 0..3 {
             p.rect(
                 Rect::new(left + i as f32 * 83., y + 145., 73., 5.),

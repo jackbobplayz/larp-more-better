@@ -2,8 +2,8 @@
 use anyhow::{Context, Result, bail, ensure};
 use larp_launcher::{
     self as core, achievements, discover, frontier, large_pages, launch, mfg_unlocker, migrate,
-    mods, nv_heap, pagefile, preflight, preset_library, report, saves, steam_shortcut as steam,
-    store, updater,
+    mods, native_modes, nv_heap, pagefile, preflight, preset_library, report, saves,
+    steam_shortcut as steam, store, updater,
 };
 use larp_settings::{
     legacy,
@@ -178,6 +178,7 @@ const MFG_INSTALL: u32 = 2058;
 const MFG_REMOVE: u32 = 2059;
 const HEALTH_ROW: u32 = 2060;
 const VICE_THEME: u32 = 2070;
+const NATIVE_MODE: u32 = 2071;
 const MFG_DOWNLOAD: u32 = 2080;
 const ACH_ITEM_BASE: u32 = 2100;
 const CHOICE: u32 = 2700;
@@ -2824,6 +2825,9 @@ impl AppState {
                 }
             }
             BEER_RR => self.toggle_beer_rr()?,
+            NATIVE_MODE..=2072 => {
+                self.preset(BUILTIN_PRESETS.len() + (id - NATIVE_MODE) as usize)?
+            }
             HOME_MODS_PILL => {
                 if self.cfg.mods.clean_launch || self.mod_inv.mods_active(false) {
                     let next = !self.cfg.mods.clean_launch;

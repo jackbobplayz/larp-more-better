@@ -58,6 +58,14 @@ impl Theme {
         }
     }
 
+    /// Opacity of the sheet that covers the backdrop during setup.
+    pub(super) fn setup_alpha(self) -> u8 {
+        match self {
+            Self::Dusk => 155,
+            Self::ViceCity => 170,
+        }
+    }
+
     /// Opacity of the sheet that covers the backdrop on every page except Home and setup.
     pub(super) fn sheet_alpha(self) -> u8 {
         match self {

@@ -160,6 +160,19 @@ fn smoke(source: &Path, out: &Path) -> Result<String> {
     draw(&mut a, "")?;
     click(&mut a, PRESET)?;
     ensure!(a.active_preset() == "ps5_pro");
+    for (i, (name, _)) in native_modes::MODES.iter().enumerate() {
+        draw(&mut a, "")?;
+        click(&mut a, NATIVE_MODE + i as u32)?;
+        ensure!(a.active_preset() == *name);
+        let saved = store::load_lmb(root)?.document();
+        ensure!(saved.get("display", "resolution") == Some(&"2560x1440".into()));
+        ensure!(saved.get("graphics", "upscaler_mode") == Some(&"native".into()));
+        ensure!(saved.get("graphics", "fg_multiplier") == Some(&"off".into()));
+        a.until = 0.;
+    }
+    draw(&mut a, "14_native_mode")?;
+    click(&mut a, PRESET)?;
+    ensure!(a.active_preset() == "ps5_pro");
     draw(&mut a, "")?;
     click(&mut a, NAV + 1)?;
     draw(&mut a, "03_graphics")?;
@@ -440,7 +453,7 @@ fn smoke_exercises_all_destinations() -> Result<()> {
         out.join("achievements.png").is_file(),
         "Missing achievements.png"
     );
-    ensure!(fs::read_dir(&out)?.count() == 16);
+    ensure!(fs::read_dir(&out)?.count() == 17);
     Ok(())
 }
 #[test]

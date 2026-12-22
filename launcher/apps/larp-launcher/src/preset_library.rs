@@ -1,3 +1,4 @@
+use crate::native_modes;
 use anyhow::{Context, Result, ensure};
 use larp_settings::lmb_config::LmbConfig;
 use larp_settings_core::presets::{self, BUILTIN_PRESETS, ImportedPreset, Preset};
@@ -18,6 +19,8 @@ pub fn display_name(name: &str) -> &str {
         "series_s" => "Series S",
         "low_spec_8gb" => "Low-Spec 8GB",
         "high_end_pc" => "High-End PC",
+        native_modes::RTX_5060_TI => "1440p Native 60 (5060 Ti 8GB)",
+        native_modes::RTX_5070 => "1440p Native 100 (5070)",
         name => name,
     }
 }
@@ -59,6 +62,7 @@ pub fn is_toml(path: &Path) -> bool {
 
 pub fn discover(root: &Path) -> Vec<Preset> {
     let mut presets = BUILTIN_PRESETS.to_vec();
+    presets.extend(native_modes::presets());
     let Ok(dir) = crate::inside(root, Path::new("presets")) else {
         return presets;
     };
